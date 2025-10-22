@@ -9,7 +9,7 @@
 const char *WIFI_SSID = "Wokwi-GUEST";
 const char *WIFI_PASS = "";
 const char *WS_HOST = "curiously-assured-eft.ngrok-free.app"; // your server
-const int WS_PORT = 8000;
+const int WS_PORT = 443;  // using 443 for secure WebSocket
 const char *WS_PATH = "/ws/brain";
 
 // ==== UART to Node32s ====
@@ -136,7 +136,7 @@ void setup()
   if (!initCamera())
     Serial.println("Camera init failed!");
 
-  ws.begin(WS_HOST, WS_PORT, WS_PATH);
+  ws.beginSSL(WS_HOST, WS_PORT, WS_PATH);
   ws.onEvent([](WStype_t type, uint8_t *payload, size_t length)
              {
   switch (type) {
