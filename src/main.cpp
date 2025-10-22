@@ -8,7 +8,7 @@
 // ==== WiFi & Server ====
 const char *WIFI_SSID = "Wokwi-GUEST";
 const char *WIFI_PASS = "";
-const char *WS_HOST = "openport.io:42761"; // your server
+const char *WS_HOST = "curiously-assured-eft.ngrok-free.app"; // your server
 const int WS_PORT = 8000;
 const char *WS_PATH = "/ws/brain";
 
