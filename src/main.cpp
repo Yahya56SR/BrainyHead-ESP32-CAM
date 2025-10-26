@@ -15,25 +15,25 @@ HardwareSerial &uart = Serial2;
 #define UART_BAUD 230400
 
 // ==== Camera pins (AI Thinker) ====
-#define PWDN_GPIO_NUM 32
+#define PWDN_GPIO_NUM GPIO_NUM_32
 #define RESET_GPIO_NUM -1
-#define XCLK_GPIO_NUM 0
-#define SIOD_GPIO_NUM 26
-#define SIOC_GPIO_NUM 27
-#define Y9_GPIO_NUM 35
-#define Y8_GPIO_NUM 34
-#define Y7_GPIO_NUM 39
-#define Y6_GPIO_NUM 36
-#define Y5_GPIO_NUM 21
-#define Y4_GPIO_NUM 19
-#define Y3_GPIO_NUM 18
-#define Y2_GPIO_NUM 5
-#define VSYNC_GPIO_NUM 25
-#define HREF_GPIO_NUM 23
-#define PCLK_GPIO_NUM 22
+#define XCLK_GPIO_NUM GPIO_NUM_0
+#define SIOD_GPIO_NUM GPIO_NUM_26
+#define SIOC_GPIO_NUM GPIO_NUM_27
+#define Y9_GPIO_NUM GPIO_NUM_35
+#define Y8_GPIO_NUM GPIO_NUM_34
+#define Y7_GPIO_NUM GPIO_NUM_39
+#define Y6_GPIO_NUM GPIO_NUM_36
+#define Y5_GPIO_NUM GPIO_NUM_21
+#define Y4_GPIO_NUM GPIO_NUM_19
+#define Y3_GPIO_NUM GPIO_NUM_18
+#define Y2_GPIO_NUM GPIO_NUM_5
+#define VSYNC_GPIO_NUM GPIO_NUM_25
+#define HREF_GPIO_NUM GPIO_NUM_23
+#define PCLK_GPIO_NUM GPIO_NUM_22
 
 // ==== Audio ====
-#define AUDIO_PIN 4       // MAX9814 OUT → GPIO4 (ADC2, not ideal but usable with analogRead)
+#define AUDIO_PIN GPIO_NUM_4       // MAX9814 OUT → GPIO4 (ADC2, not ideal but usable with analogRead)
 #define AUDIO_SAMPLES 400 // ~50ms at 8kHz
 
 WebSocketsClient ws;
@@ -62,8 +62,8 @@ bool initCamera()
     config.pin_reset = RESET_GPIO_NUM;
     config.xclk_freq_hz = 20000000;
     config.pixel_format = PIXFORMAT_JPEG;
-    config.frame_size = FRAMESIZE_QVGA;
-    config.jpeg_quality = 12;
+    config.frame_size = FRAMESIZE_HD;
+    config.jpeg_quality = 24;
     config.fb_count = 1;
     return (esp_camera_init(&config) == ESP_OK);
 }
@@ -125,7 +125,7 @@ void onMessage(uint8_t *payload, size_t length)
 void setup()
 {
     Serial.begin(230400);
-    uart.begin(UART_BAUD, SERIAL_8N1, 16, 17); // RX2=16, TX2=17
+    uart.begin(UART_BAUD, SERIAL_8N1, GPIO_NUM_3, GPIO_NUM_1);
 
     String ssid, password;
     while (true)
