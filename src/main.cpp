@@ -6,10 +6,8 @@
 #include "base64.h"
 
 // ==== WiFi & Server ====
-const char *WIFI_SSID = "Wokwi-GUEST";
-const char *WIFI_PASS = "";
 const char *WS_HOST = "curiously-assured-eft.ngrok-free.app"; // your server
-const int WS_PORT = 443;  // using 443 for secure WebSocket
+const int WS_PORT = 443;                                      // using 443 for secure WebSocket
 const char *WS_PATH = "/ws/brain";
 
 // ==== UART to Node32s ====
@@ -43,102 +41,122 @@ WebSocketsClient ws;
 // ---- Camera init ----
 bool initCamera()
 {
-  camera_config_t config;
-  config.ledc_channel = LEDC_CHANNEL_0;
-  config.ledc_timer = LEDC_TIMER_0;
-  config.pin_d0 = Y2_GPIO_NUM;
-  config.pin_d1 = Y3_GPIO_NUM;
-  config.pin_d2 = Y4_GPIO_NUM;
-  config.pin_d3 = Y5_GPIO_NUM;
-  config.pin_d4 = Y6_GPIO_NUM;
-  config.pin_d5 = Y7_GPIO_NUM;
-  config.pin_d6 = Y8_GPIO_NUM;
-  config.pin_d7 = Y9_GPIO_NUM;
-  config.pin_xclk = XCLK_GPIO_NUM;
-  config.pin_pclk = PCLK_GPIO_NUM;
-  config.pin_vsync = VSYNC_GPIO_NUM;
-  config.pin_href = HREF_GPIO_NUM;
-  config.pin_sccb_sda = SIOD_GPIO_NUM;
-  config.pin_sccb_scl = SIOC_GPIO_NUM;
-  config.pin_pwdn = PWDN_GPIO_NUM;
-  config.pin_reset = RESET_GPIO_NUM;
-  config.xclk_freq_hz = 20000000;
-  config.pixel_format = PIXFORMAT_JPEG;
-  config.frame_size = FRAMESIZE_QVGA;
-  config.jpeg_quality = 12;
-  config.fb_count = 1;
-  return (esp_camera_init(&config) == ESP_OK);
+    camera_config_t config;
+    config.ledc_channel = LEDC_CHANNEL_0;
+    config.ledc_timer = LEDC_TIMER_0;
+    config.pin_d0 = Y2_GPIO_NUM;
+    config.pin_d1 = Y3_GPIO_NUM;
+    config.pin_d2 = Y4_GPIO_NUM;
+    config.pin_d3 = Y5_GPIO_NUM;
+    config.pin_d4 = Y6_GPIO_NUM;
+    config.pin_d5 = Y7_GPIO_NUM;
+    config.pin_d6 = Y8_GPIO_NUM;
+    config.pin_d7 = Y9_GPIO_NUM;
+    config.pin_xclk = XCLK_GPIO_NUM;
+    config.pin_pclk = PCLK_GPIO_NUM;
+    config.pin_vsync = VSYNC_GPIO_NUM;
+    config.pin_href = HREF_GPIO_NUM;
+    config.pin_sccb_sda = SIOD_GPIO_NUM;
+    config.pin_sccb_scl = SIOC_GPIO_NUM;
+    config.pin_pwdn = PWDN_GPIO_NUM;
+    config.pin_reset = RESET_GPIO_NUM;
+    config.xclk_freq_hz = 20000000;
+    config.pixel_format = PIXFORMAT_JPEG;
+    config.frame_size = FRAMESIZE_QVGA;
+    config.jpeg_quality = 12;
+    config.fb_count = 1;
+    return (esp_camera_init(&config) == ESP_OK);
 }
 
 // ---- Capture frame ----
 String captureFrameBase64()
 {
-  camera_fb_t *fb = esp_camera_fb_get();
-  if (!fb)
-    return "";
-  String b64 = base64::encode(fb->buf, fb->len);
-  esp_camera_fb_return(fb);
-  return b64;
+    camera_fb_t *fb = esp_camera_fb_get();
+    if (!fb)
+        return "";
+    String b64 = base64::encode(fb->buf, fb->len);
+    esp_camera_fb_return(fb);
+    return b64;
 }
 
 // ---- Capture audio (simple analogRead loop) ----
 String captureAudioBase64()
 {
-  int16_t buf[AUDIO_SAMPLES];
-  for (int i = 0; i < AUDIO_SAMPLES; i++)
-  {
-    int val = analogRead(AUDIO_PIN); // 0..4095
-    buf[i] = (val - 2048) << 4;      // map to signed 16‑bit
-    delayMicroseconds(125);          // ~8kHz
-  }
-  return base64::encode((uint8_t *)buf, sizeof(buf));
+    int16_t buf[AUDIO_SAMPLES];
+    for (int i = 0; i < AUDIO_SAMPLES; i++)
+    {
+        int val = analogRead(AUDIO_PIN); // 0..4095
+        buf[i] = (val - 2048) << 4;      // map to signed 16‑bit
+        delayMicroseconds(125);          // ~8kHz
+    }
+    return base64::encode((uint8_t *)buf, sizeof(buf));
 }
 
 // ---- Send JSON ----
 void sendPacket()
 {
-  String img = captureFrameBase64();
-  String aud = captureAudioBase64();
+    String img = captureFrameBase64();
+    String aud = captureAudioBase64();
 
-  StaticJsonDocument<256> doc;
-  doc["image"] = img;
-  doc["audio"] = aud;
+    StaticJsonDocument<256> doc;
+    doc["image"] = img;
+    doc["audio"] = aud;
 
-  String payload;
-  serializeJson(doc, payload);
-  ws.sendTXT(payload);
+    String payload;
+    serializeJson(doc, payload);
+    ws.sendTXT(payload);
 }
 
 // ---- Handle incoming commands ----
 void onMessage(uint8_t *payload, size_t length)
 {
-  StaticJsonDocument<1024> doc;
-  if (deserializeJson(doc, payload, length))
-    return;
-  if (doc.containsKey("commands"))
-  {
-    for (JsonVariant v : doc["commands"].as<JsonArray>())
+    StaticJsonDocument<1024> doc;
+    if (deserializeJson(doc, payload, length))
+        return;
+    if (doc.containsKey("commands"))
     {
-      uart.println(v.as<const char *>()); // forward to Node32s
+        for (JsonVariant v : doc["commands"].as<JsonArray>())
+        {
+            uart.println(v.as<const char *>()); // forward to Node32s
+        }
     }
-  }
 }
 
 void setup()
 {
-  Serial.begin(320400);
-  uart.begin(UART_BAUD, SERIAL_8N1, 16, 17); // RX2=16, TX2=17
+    Serial.begin(320400);
+    uart.begin(UART_BAUD, SERIAL_8N1, 16, 17); // RX2=16, TX2=17
 
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  while (WiFi.status() != WL_CONNECTED)
-    delay(500);
+    String ssid, password;
+    while (true)
+    {
+        if (uart.available())
+        {
+            String cmd = uart.readStringUntil('\n');
+            if (cmd.startsWith("use:"))
+            {
+                int commaPos = cmd.indexOf(',');
+                if (commaPos > 4)
+                { // "use:" + at least 1 char
+                    ssid = cmd.substring(4, commaPos);
+                    password = cmd.substring(commaPos + 1);
+                    break;
+                }
+            }
+        }
+        delay(100);
+    }
 
-  if (!initCamera())
-    Serial.println("Camera init failed!");
+    WiFi.begin(ssid.c_str(), password.c_str());
+    while (WiFi.status() != WL_CONNECTED)
+        delay(500);
 
-  ws.beginSSL(WS_HOST, WS_PORT, WS_PATH);
-  ws.onEvent([](WStype_t type, uint8_t *payload, size_t length)
-             {
+    if (!initCamera())
+        Serial.println("Camera init failed!");
+
+    ws.beginSSL(WS_HOST, WS_PORT, WS_PATH);
+    ws.onEvent([](WStype_t type, uint8_t *payload, size_t length)
+               {
   switch (type) {
     case WStype_CONNECTED:
       Serial.println("WebSocket connected");
@@ -156,16 +174,16 @@ void setup()
     default:
       break;
   } });
-  ws.setReconnectInterval(2000);
+    ws.setReconnectInterval(2000);
 }
 
 unsigned long lastSend = 0;
 void loop()
 {
-  ws.loop();
-  if (millis() - lastSend > 200)
-  { // ~5 fps
-    sendPacket();
-    lastSend = millis();
-  }
+    ws.loop();
+    if (millis() - lastSend > 200)
+    { // ~5 fps
+        sendPacket();
+        lastSend = millis();
+    }
 }
