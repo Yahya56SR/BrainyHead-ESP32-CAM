@@ -124,7 +124,7 @@ void onMessage(uint8_t *payload, size_t length)
 
 void setup()
 {
-    Serial.begin(320400);
+    Serial.begin(230400);
     uart.begin(UART_BAUD, SERIAL_8N1, 16, 17); // RX2=16, TX2=17
 
     String ssid, password;
